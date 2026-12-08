@@ -1,0 +1,20 @@
+@import "tailwindcss";
+
+/* dark mode berbasis class .dark di <html> */
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* tema custom: ganti warna primary cukup disini */
+@theme {
+    /* Opsi 1: Jika ingin SELURUH website memakai font ala terminal Linux */
+  --font-sans: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+
+  /* Opsi 2: Jika ingin teks biasa pakai Ubuntu, dan khusus class font-mono pakai JetBrains Mono */
+  /* --font-sans: "Ubuntu", ui-sans-serif, system-ui, sans-serif; */
+  --font-mono: "JetBrains Mono", ui-monospace, SFMono-Regular, monospace;
+  /* --font-sans: "Inter", ui-sans-serif, system-ui, sans-serif; */
+  --color-primary-50: #eef2ff;
+  --color-primary-100: #e0e7ff;
+  --color-primary-500: #6366f1;
+  --color-primary-600: #4f46e5;
+  --color-primary-700: #4338ca;
+}
