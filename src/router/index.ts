@@ -9,7 +9,7 @@ const router = createRouter({
       component: MainLayout,
       children:[
         { path: '', component: () => import('@/views/AboutView.vue'),meta: { title: 'About' } },
-        { path: 'project', component: () => import('@/views/projectView.vue'),meta: { title: 'Project' } },
+        { path: 'project', component: () => import('@/views/ProjectView.vue'),meta: { title: 'Project' } },
         { path: 'project/:slug', component: () => import('@/views/ProjectDetailView.vue'), meta: { title: 'Project' } },
         { path: 'resume', component: () => import('@/views/ResumeView.vue'),meta: { title: 'Resume' } },
         { path: 'contact', component: () => import('@/views/ContactView.vue'),meta: { title: 'Contact' } },
