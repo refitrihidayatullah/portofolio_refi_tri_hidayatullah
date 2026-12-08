@@ -1,27 +1,48 @@
-// Simpan file ini di: src/data/projects.js
-// Gambar disimpan di: src/assets/projects/   (tulis nama file LENGKAP dengan ekstensi)
+// Simpan file ini di: src/data/project.ts
+// Gambar disimpan di: src/assets/projects/
+
+export interface ProjectDetail {
+  heading: string
+  text?: string
+  points?: string[]
+}
+
+export interface Project {
+  slug: string
+  title: string
+  description: string
+  images: string[]
+  category: string
+  year: number
+  role: string
+  featured?: boolean
+  tags: string[]
+  repo: string | null
+  isPrivate: boolean
+  demo: string
+  details?: ProjectDetail[]
+}
 
 const files = import.meta.glob('/src/assets/projects/*.{png,jpg,jpeg,webp,avif,svg}', {
   eager: true,
   import: 'default',
 })
 
-export const getImage = (name) => (name ? (files[`/src/assets/projects/${name}`] ?? null) : null)
-// Hanya mengembalikan gambar yang filenya benar-benar ada
-export const getImages = (names = []) => names.map(getImage).filter(Boolean)
+export const getImage = (name: string): string | null =>
+  name ? ((files[`/src/assets/projects/${name}`] as string) ?? null) : null
+
+// Sudah diberi tipe string[] agar tidak error saat .map(getImage)
+export const getImages = (names: string[] = []): string[] =>
+  names.map(getImage).filter((img): img is string => Boolean(img))
 
 // ====== DATA PROJECT ======
-// - slug      : unik, huruf kecil + tanda hubung (dipakai di URL /project/<slug>)
-// - images    : gambar pertama = thumbnail kartu. Tambah screenshot lain di sini.
-// - isPrivate : true jika source code tidak dibuka (repo diisi null)
-// - details   : memunculkan tombol "Details". Tiap bagian boleh punya `text` dan/atau `points`.
-export const projects = [
+export const projects: Project[] = [
   {
     slug: 'kedaimojo',
     title: 'Kedaimojo',
     description:
       'Regional innovation data management system (Kendali Data Inovasi) for Mojokerto Regency, built to centralize data collection, monitoring, and evaluation of public service innovations across government agencies.',
-    images: ['kedaimojo.png','kedaimojo-monitoring.png','kedaimojo-master.png'],
+    images: ['kedaimojo.png', 'kedaimojo-monitoring.png', 'kedaimojo-master.png'],
     category: 'Fullstack',
     year: 2025,
     role: 'Fullstack Developer',
@@ -50,7 +71,7 @@ export const projects = [
     title: 'PPID',
     description:
       'Official Public Information and Documentation Management Portal (PPID) for Mojokerto Regency, built to enhance government transparency, accountability, and fast public access to official information in compliance with Indonesia’s Public Information Disclosure Law.',
-    images: ['ppid.png','ppid-permohonan.png'],
+    images: ['ppid.png', 'ppid-permohonan.png'],
     category: 'Backend',
     year: 2026,
     role: 'Backend Developer',
@@ -78,7 +99,7 @@ export const projects = [
     title: 'SIP Posyandu',
     description:
       'Integrated Health Post Information System (Sistem Informasi Posyandu) built to digitize maternal and child health records, child growth monitoring, immunization tracking, and community health reporting.',
-    images: ['posyandu.png','posyandu-dashboard.png','posyandu-spm.png'],
+    images: ['posyandu.png', 'posyandu-dashboard.png', 'posyandu-spm.png'],
     category: 'Backend',
     year: 2026,
     role: 'Backend Developer',
@@ -107,7 +128,7 @@ export const projects = [
     title: 'NadiyahStore POS & Online Store',
     description:
       'Point of Sale (POS) and Progressive Web App (PWA) retail storefront for NadiyahStore, featuring multi-category product catalog browsing, shopping cart management, and direct WhatsApp checkout integration.',
-    images: ['pos.png','pos-kasir.png','pos-pesan.png'],
+    images: ['pos.png', 'pos-kasir.png', 'pos-pesan.png'],
     category: 'Fullstack',
     year: 2025,
     role: 'Fullstack Developer',
@@ -134,5 +155,8 @@ export const projects = [
   },
 ]
 
-export const findProject = (slug) => projects.find((p) => p.slug === slug)
-export const hasDetail = (p) => Array.isArray(p?.details) && p.details.length > 0
+export const findProject = (slug: string): Project | undefined =>
+  projects.find((p) => p.slug === slug)
+
+export const hasDetail = (p?: Project): boolean =>
+  Array.isArray(p?.details) && p.details.length > 0
