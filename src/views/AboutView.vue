@@ -1,12 +1,21 @@
 <script setup>
 import { Terminal} from 'lucide-vue-next'
-import { ref, nextTick } from 'vue'
+import { ref, nextTick, onMounted, onUnmounted } from 'vue'
 
 const input = ref('')
 const bodyEl = ref(null)
 const inputEl = ref(null)
 const cmdHistory = []
+const words = ['_Visitor','_Recruiter','_Developer'] 
+const displayedText = ref('')
 let historyIdx = 0
+
+
+let wordIndex = 0
+let charIndex = 0
+let isDeleting = false
+let timeoutId = null
+
 
 const lines = ref([
   { cmd: 'help', out: ["Type a command below. Try 'help'."] },
@@ -16,7 +25,7 @@ const commands = {
   help: () => ['Available: help, whoami, skills, contact, clear'],
   whoami: () => ['Refi Tri Hidayatullah — Fullstack Software Engineer'],
   skills: () => skillGroups.map(g => `${g.category}: ${g.skills.join(', ')}`),
-  contact: () => ['email : your@email.com', 'github: github.com/username'],
+  contact: () => ['email : refitrihidayatullah19@gmail.com', 'github: github.com/refi-tri-hidayatullah'],
 }
 
 function run() {
@@ -50,6 +59,44 @@ const skillGroups = [
   { category: 'BACKEND', skills: ['Laravel', 'PHP', 'Node.js', 'Golang', 'REST API'] },
   { category: 'DATABASE & TOOLS', skills: ['MySQL', 'PostgreSQL', 'Git', 'Linux', 'Docker','Github|Gitlab'] }
 ]
+
+const typeEffect = ()=>{
+    const currentWord = words[wordIndex]
+    if (isDeleting) {
+      // Proses menghapus huruf
+      displayedText.value = currentWord.substring(0, charIndex - 1)
+      charIndex--
+    } else {
+      // Proses mengetik huruf
+      displayedText.value = currentWord.substring(0, charIndex + 1)
+      charIndex++
+    }
+
+    // Kecepatan ketik vs kecepatan hapus (hapus biasanya lebih cepat)
+    let speed = isDeleting ? 75 : 150
+
+    if (!isDeleting && charIndex === currentWord.length) {
+      // Jika kata sudah selesai diketik, jeda 2 detik sebelum mulai menghapus
+      speed = 2000
+      isDeleting = true
+    } else if (isDeleting && charIndex === 0) {
+      // Jika kata sudah habis terhapus, pindah ke kata berikutnya & jeda 0.5 detik
+      isDeleting = false
+      wordIndex = (wordIndex + 1) % words.length
+      speed = 500
+    }
+
+    timeoutId = setTimeout(typeEffect, speed)
+}
+
+  onMounted(() => {
+    typeEffect()
+  })
+
+  // Bersihkan timer jika komponen ditutup agar tidak terjadi memory leak
+  onUnmounted(() => {
+    clearTimeout(timeoutId)
+  })
 </script>
 
 <template>
@@ -128,7 +175,10 @@ const skillGroups = [
             // SYSTEM_GREETING
           </div>
           <h2 class="text-xl font-bold text-slate-800 sm:text-2xl dark:text-slate-100">
-            Hello <span class="text-yellow-600 dark:text-yellow-400">_Visitor</span>.
+            Hello 
+            <span class="text-yellow-600 dark:text-yellow-400">
+              {{ displayedText }}<span class="animate-pulse font-normal text-slate-800 dark:text-slate-100">|</span>
+            </span>.
           </h2>
           <p class="mt-2 text-sm leading-relaxed text-slate-600 dark:text-slate-400">
            Use <kbd class="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">←</kbd> <kbd class="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">→</kbd> and <kbd class="rounded border border-slate-300 bg-slate-100 px-1.5 py-0.5 text-xs dark:border-slate-700 dark:bg-slate-800">Enter</kbd> on the navbar to switch pages, or try the terminal below.

@@ -2,6 +2,7 @@
 import { ref, reactive, computed } from 'vue'
 import { Terminal, Mail, Github, Linkedin, MapPin, Copy, Check, Send } from 'lucide-vue-next'
 
+const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyW-ASM3S7lg1F_IH2CvQxTK-nYLk-EqI4g4dPMvk23c6m8eg4jNBxCH_8-J641GS69/exec'
 // ====== GANTI DATA INI ======
 const EMAIL = 'refitrihidayatullah19@gmail.com'
 const channels = [
@@ -37,23 +38,40 @@ function validate() {
   return !errors.name && !errors.email && !errors.message
 }
 
+
 async function submit() {
   if (!validate()) return
+
   status.value = 'sending'
+
   try {
-    // TODO: ganti dengan endpoint Anda (Laravel API / Formspree / dll)
-    // await fetch('/api/contact', {
-    //   method: 'POST',
-    //   headers: { 'Content-Type': 'application/json' },
-    //   body: JSON.stringify(form),
-    // })
-    await new Promise((r) => setTimeout(r, 900)) // simulasi
+    const payload = {
+      name: form.name.trim(),
+      email: form.email.trim(),
+      message: form.message.trim()
+    }
+
+    await fetch(GOOGLE_SCRIPT_URL, {
+      method: 'POST',
+      mode: 'no-cors',
+      headers: {
+        'Content-Type': 'text/plain;charset=utf-8'
+      },
+      body: JSON.stringify(payload)
+    })
+
     status.value = 'sent'
-    form.name = form.email = form.message = ''
-  } catch {
+
+    form.name = ''
+    form.email = ''
+    form.message = ''
+
+  } catch (error) {
+    console.error('Contact form error:', error)
     status.value = 'error'
   }
 }
+
 
 const inputBase =
   'w-full rounded-lg border bg-slate-800/60 px-3.5 py-2.5 font-mono text-base text-slate-100 placeholder:text-slate-500 outline-none transition focus:border-yellow-400 focus:ring-2 focus:ring-yellow-400/20 sm:text-sm'
