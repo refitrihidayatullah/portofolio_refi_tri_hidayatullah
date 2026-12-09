@@ -35,6 +35,7 @@ const turnstileToken = ref('')
 const turnstileRef = ref(null)
 const website = ref('')
 const formError = ref('')
+const turnstileSiteKey = import.meta.env.VITE_TURNSTILE_SITE_KEY
 
 function validate() {
   errors.name = form.name.trim() ? '' : 'Name is required.'
@@ -302,7 +303,7 @@ const inputBase =
                 <div class="py-2">
                   <TurnstileWidget
                     ref="turnstileRef"
-                    :site-key="import.meta.env.VITE_TURNSTILE_SITE_KEY"
+                    :site-key="turnstileSiteKey"
                     @success="onTurnstileSuccess"
                     @expired="onTurnstileExpired"
                     @error="onTurnstileError"
