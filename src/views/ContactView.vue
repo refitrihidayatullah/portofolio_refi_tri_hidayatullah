@@ -3,7 +3,7 @@ import { ref, reactive, computed } from 'vue'
 import { Terminal, Mail, Github, Linkedin, MapPin, Copy, Check, Send } from 'lucide-vue-next'
 import TurnstileWidget from '@/components/TurnstileWidget.vue'
 
-const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyW-ASM3S7lg1F_IH2CvQxTK-nYLk-EqI4g4dPMvk23c6m8eg4jNBxCH_8-J641GS69/exec'
+// const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyW-ASM3S7lg1F_IH2CvQxTK-nYLk-EqI4g4dPMvk23c6m8eg4jNBxCH_8-J641GS69/exec'
 // ====== GANTI DATA INI ======
 const EMAIL = 'refitrihidayatullah19@gmail.com'
 const channels = [

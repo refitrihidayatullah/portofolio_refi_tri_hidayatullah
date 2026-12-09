@@ -19,11 +19,23 @@ const ratelimit = new Ratelimit({
 // =====================================
 // 2. GOOGLE SHEETS CLIENT
 // =====================================
+function getPrivateKey() {
+  let k = (process.env.GOOGLE_PRIVATE_KEY || '').trim()
+  // buang tanda kutip yang ikut tersimpan di env var
+  if (
+    (k.startsWith('"') && k.endsWith('"')) ||
+    (k.startsWith("'") && k.endsWith("'"))
+  ) {
+    k = k.slice(1, -1)
+  }
+  // ubah \n literal jadi newline asli
+  return k.replace(/\\n/g, '\n')
+}
 
 function getSheetsClient() {
   const auth = new google.auth.JWT({
     email: process.env.GOOGLE_SERVICE_ACCOUNT_EMAIL,
-    key: process.env.GOOGLE_PRIVATE_KEY.replace(/\\n/g, '\n'),
+    key: getPrivateKey(),
     scopes: [
       'https://www.googleapis.com/auth/spreadsheets',
     ],
@@ -39,14 +51,56 @@ function getSheetsClient() {
 // 3. TURNSTILE VERIFICATION
 // =====================================
 
+// async function verifyTurnstile(token, ip) {
+//   const response = await fetch(
+//     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+//     {
+//       method: 'POST',
+//       headers: {
+//         'Content-Type': 'application/json',
+//       },
+//       body: JSON.stringify({
+//         secret: process.env.TURNSTILE_SECRET_KEY,
+//         response: token,
+//         remoteip: ip,
+//       }),
+//       signal: AbortSignal.timeout(8000),
+//     }
+//   )
+
+//   if (!response.ok) {
+//     throw new Error('Turnstile service unavailable')
+//   }
+
+//   const result = await response.json()
+
+//   if (!result.success) {
+//     return false
+//   }
+
+//   const allowedHostnames = (
+//     process.env.CONTACT_ALLOWED_HOSTNAMES || ''
+//   )
+//     .split(',')
+//     .map(value => value.trim())
+//     .filter(Boolean)
+
+//   if (!allowedHostnames.includes(result.hostname)) {
+//     return false
+//   }
+
+//   if (result.action !== 'contact') {
+//     return false
+//   }
+
+//   return true
+// }
 async function verifyTurnstile(token, ip) {
   const response = await fetch(
     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
     {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         secret: process.env.TURNSTILE_SECRET_KEY,
         response: token,
@@ -56,32 +110,27 @@ async function verifyTurnstile(token, ip) {
     }
   )
 
-  if (!response.ok) {
-    throw new Error('Turnstile service unavailable')
-  }
+  if (!response.ok) throw new Error('Turnstile service unavailable')
 
   const result = await response.json()
+  console.log('Turnstile result:', JSON.stringify(result))
 
   if (!result.success) {
-    return false
+    return { ok: false, reason: 'cf-failed: ' + (result['error-codes'] || []).join(',') }
   }
 
-  const allowedHostnames = (
-    process.env.CONTACT_ALLOWED_HOSTNAMES || ''
-  )
-    .split(',')
-    .map(value => value.trim())
-    .filter(Boolean)
+  const allowedHostnames = (process.env.CONTACT_ALLOWED_HOSTNAMES || '')
+    .split(',').map(v => v.trim()).filter(Boolean)
 
   if (!allowedHostnames.includes(result.hostname)) {
-    return false
+    return { ok: false, reason: `hostname: got "${result.hostname}", allowed [${allowedHostnames.join('|')}]` }
   }
 
   if (result.action !== 'contact') {
-    return false
+    return { ok: false, reason: `action: got "${result.action}"` }
   }
 
-  return true
+  return { ok: true }
 }
 
 // =====================================
@@ -243,11 +292,19 @@ export default async function handler(req, res) {
       ip
     )
 
-    if (!verified) {
-      return res.status(403).json({
+    // if (!verified) {
+    //   return res.status(403).json({
+    //     success: false,
+    //     message: 'Verification failed',
+    //     debug: verified.reason, 
+    //   })
+    // }
+    if (!verified.ok) {
+    console.warn('Turnstile rejected:', verified.reason) // hanya di log server
+    return res.status(403).json({
         success: false,
         message: 'Verification failed',
-      })
+    })
     }
 
     // Simpan ke Google Sheets
