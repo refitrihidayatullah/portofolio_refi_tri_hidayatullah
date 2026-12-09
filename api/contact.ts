@@ -50,51 +50,6 @@ function getSheetsClient() {
 // =====================================
 // 3. TURNSTILE VERIFICATION
 // =====================================
-
-// async function verifyTurnstile(token, ip) {
-//   const response = await fetch(
-//     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
-//     {
-//       method: 'POST',
-//       headers: {
-//         'Content-Type': 'application/json',
-//       },
-//       body: JSON.stringify({
-//         secret: process.env.TURNSTILE_SECRET_KEY,
-//         response: token,
-//         remoteip: ip,
-//       }),
-//       signal: AbortSignal.timeout(8000),
-//     }
-//   )
-
-//   if (!response.ok) {
-//     throw new Error('Turnstile service unavailable')
-//   }
-
-//   const result = await response.json()
-
-//   if (!result.success) {
-//     return false
-//   }
-
-//   const allowedHostnames = (
-//     process.env.CONTACT_ALLOWED_HOSTNAMES || ''
-//   )
-//     .split(',')
-//     .map(value => value.trim())
-//     .filter(Boolean)
-
-//   if (!allowedHostnames.includes(result.hostname)) {
-//     return false
-//   }
-
-//   if (result.action !== 'contact') {
-//     return false
-//   }
-
-//   return true
-// }
 async function verifyTurnstile(token, ip) {
   const response = await fetch(
     'https://challenges.cloudflare.com/turnstile/v0/siteverify',
@@ -113,7 +68,7 @@ async function verifyTurnstile(token, ip) {
   if (!response.ok) throw new Error('Turnstile service unavailable')
 
   const result = await response.json()
-  console.log('Turnstile result:', JSON.stringify(result))
+//   console.log('Turnstile result:', JSON.stringify(result))
 
   if (!result.success) {
     return { ok: false, reason: 'cf-failed: ' + (result['error-codes'] || []).join(',') }
@@ -300,7 +255,6 @@ export default async function handler(req, res) {
     //   })
     // }
     if (!verified.ok) {
-    console.warn('Turnstile rejected:', verified.reason) // hanya di log server
     return res.status(403).json({
         success: false,
         message: 'Verification failed',
