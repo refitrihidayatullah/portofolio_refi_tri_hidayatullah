@@ -168,7 +168,7 @@ async function saveToGoogleSheets(data) {
 
   await sheets.spreadsheets.values.append({
     spreadsheetId: process.env.GOOGLE_SHEET_ID,
-    range: "'Messages'!A:D",
+    range: "'Portofolio-message'!A:D",
     valueInputOption: 'RAW',
     insertDataOption: 'INSERT_ROWS',
     requestBody: {
