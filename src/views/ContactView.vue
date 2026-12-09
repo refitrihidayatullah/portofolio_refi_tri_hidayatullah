@@ -1,6 +1,7 @@
 <script setup>
 import { ref, reactive, computed } from 'vue'
 import { Terminal, Mail, Github, Linkedin, MapPin, Copy, Check, Send } from 'lucide-vue-next'
+import TurnstileWidget from '@/components/TurnstileWidget.vue'
 
 const GOOGLE_SCRIPT_URL = 'https://script.google.com/macros/s/AKfycbyW-ASM3S7lg1F_IH2CvQxTK-nYLk-EqI4g4dPMvk23c6m8eg4jNBxCH_8-J641GS69/exec'
 // ====== GANTI DATA INI ======
@@ -30,6 +31,10 @@ const errors = reactive({ name: '', email: '', message: '' })
 const status = ref('idle') // idle | sending | sent | error
 const MAX = 600
 const remaining = computed(() => MAX - form.message.length)
+const turnstileToken = ref('')
+const turnstileRef = ref(null)
+const website = ref('')
+const formError = ref('')
 
 function validate() {
   errors.name = form.name.trim() ? '' : 'Name is required.'
@@ -38,27 +43,53 @@ function validate() {
   return !errors.name && !errors.email && !errors.message
 }
 
+function onTurnstileSuccess(token) {
+  turnstileToken.value = token
+  formError.value = ''
+}
+
+function onTurnstileExpired() {
+  turnstileToken.value = ''
+}
+
+function onTurnstileError() {
+  turnstileToken.value = ''
+  formError.value = 'Verification unavailable. Please retry.'
+}
+
 
 async function submit() {
   if (!validate()) return
 
+  if (!turnstileToken.value) {
+    status.value = 'error'
+    formError.value = 'Please complete verification.'
+    return
+  }
+
   status.value = 'sending'
+  formError.value = ''
 
   try {
-    const payload = {
-      name: form.name.trim(),
-      email: form.email.trim(),
-      message: form.message.trim()
-    }
-
-    await fetch(GOOGLE_SCRIPT_URL, {
+    const response = await fetch('/api/contact', {
       method: 'POST',
-      mode: 'no-cors',
       headers: {
-        'Content-Type': 'text/plain;charset=utf-8'
+        'Content-Type': 'application/json',
       },
-      body: JSON.stringify(payload)
+      body: JSON.stringify({
+        name: form.name.trim(),
+        email: form.email.trim(),
+        message: form.message.trim(),
+        turnstileToken: turnstileToken.value,
+        website: website.value,
+      }),
     })
+
+    const result = await response.json()
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || 'Failed to send.')
+    }
 
     status.value = 'sent'
 
@@ -66,11 +97,26 @@ async function submit() {
     form.email = ''
     form.message = ''
 
+    website.value = ''
+    turnstileToken.value = ''
+
+    turnstileRef.value?.reset()
+
   } catch (error) {
     console.error('Contact form error:', error)
+
+    formError.value = error.message ||
+      'Unable to send message. Please try again.'
+
     status.value = 'error'
+
+    // Token hanya dapat digunakan sekali.
+    // Buat token baru untuk percobaan berikutnya.
+    turnstileToken.value = ''
+    turnstileRef.value?.reset()
   }
 }
+
 
 
 const inputBase =
@@ -227,11 +273,41 @@ const inputBase =
 
             <!-- Aksi -->
             <div class="flex flex-col-reverse items-stretch gap-3 sm:flex-row sm:items-center sm:justify-between">
-              <p v-if="status === 'error'" class="font-mono text-xs text-rose-400" role="alert">
-                Failed to send. Try again or email me directly.
+              <p
+                v-if="status === 'error'"
+                class="font-mono text-xs text-rose-400"
+                role="alert"
+              >
+                {{ formError || 'Failed to send. Try again.' }}
               </p>
               <span v-else class="hidden font-mono text-xs text-slate-500 sm:block">Your details are only used to reply.</span>
+              <!-- Honeypot -->
+                <div
+                  class="absolute -left-[9999px]"
+                  aria-hidden="true"
+                >
+                  <label for="website">Website</label>
 
+                  <input
+                    id="website"
+                    v-model="website"
+                    type="text"
+                    name="website"
+                    tabindex="-1"
+                    autocomplete="off"
+                  />
+                </div>
+
+                <!-- Cloudflare Turnstile -->
+                <div class="py-2">
+                  <TurnstileWidget
+                    ref="turnstileRef"
+                    :site-key="import.meta.env.VITE_TURNSTILE_SITE_KEY"
+                    @success="onTurnstileSuccess"
+                    @expired="onTurnstileExpired"
+                    @error="onTurnstileError"
+                  />
+                </div>
               <button
                 type="submit"
                 :disabled="status === 'sending'"
